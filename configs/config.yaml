@@ -1,0 +1,47 @@
+# Formal baseline configuration (A role)
+# Any change requires a version bump and team notification.
+version: v1.0
+
+data:
+  root: D:/sonics                 # overridable by SONICS_ROOT or --data-root
+  manifest: manifests/final_6000.csv
+  feat_dir: feat_mean_64k
+  splits:
+    full: splits
+    clean: splits_clean
+    clean_cons: splits_clean_cons
+  expected_rows: 6000
+
+features:
+  model: m-a-p/MERT-v1-330M
+  layer: last
+  pool: mean
+  dim: 1024
+
+classifier:
+  type: logistic_regression
+  C: 1.0
+  max_iter: 1000
+  class_weight: balanced
+  solver: lbfgs
+  random_state: 42
+
+eval:
+  metrics: [eer, f1, auc]
+  f1_threshold: val_eer
+  bootstrap:
+    n_resamples: 1000
+    seed: 42
+    unit: group
+    ci: 0.95
+  per_source: [suno, udio]
+
+clean_sensitivity:
+  variants: [clean, clean_cons]
+  fit_on: variant_train
+  eval_on: [frozen_test, own_test]
+  fixed_C: true
+
+paths:
+  results: results/baseline
+  artifacts: artifacts/baseline

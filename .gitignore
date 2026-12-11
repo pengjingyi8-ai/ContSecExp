@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+artifacts/
+*.7z
+*.zip
+
+# local data should never be committed
+data/

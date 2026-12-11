@@ -1,0 +1,53 @@
+{
+  "freeze_id": "baseline-v1.0-20261211",
+  "frozen_at": "2026-12-11T18:02:06",
+  "status": "frozen",
+  "description": "Formal baseline (MERT mean + LR, C=1.0) on frozen SONICS splits, including clean sensitivity.",
+  "config_version": "v1.0",
+  "data_root": "D:/sonics",
+  "checks": {
+    "verification_all_checks_pass": true
+  },
+  "file_sha256": {
+    "configs/config.yaml": "fe62c49887cc0adae8fc8157d28096ad804b8be57d1deaccee212b5e0dc054db",
+    "src/baseline.py": "3303cbd51084fd910caa2cdb5bcdde635be61489c8542e2d8930d8cbdfebda86",
+    "src/data.py": "470fd29be5a13e67ddadab18ccce29819921ad340a8840055fbfb73bff32e013",
+    "src/metrics.py": "67132a96bba7d505323255e157bb934680458d7a08c975f647b840bbb21b9393",
+    "src/validation.py": "8a42e32b5b3d915debcdbed6261fde813e28b4b509f10a8f3ba908e0ae3f8fbd",
+    "src/verify.py": "9e3e40ec13adf02367720fd22539aeb4ec87d13f1a1f8c9f7816334a9ab75942",
+    "results/baseline/results.csv": "95de14c760c5c0a7bf4df9c9123ab05e93710768febc75dc9635890954619f53",
+    "results/baseline/details.csv": "a6dbda9c7cf2fffc9f382cb3c6564b76cc20a96a380eca582ac1bd6edcb2966a",
+    "results/baseline/scores_full_42.csv": "af8dbf93d0dcdc3e3b5eb973843bf56091f81e9121e345eec9579314e585aca2",
+    "results/baseline/scores_clean_42.csv": "a223bb277504165aae06422f584931479c9f33368adad4ba6dd91bfac0518b2d",
+    "results/baseline/scores_clean_cons_42.csv": "4e0a2d418b0df4cfb0f68bad4ba328968437969b9428db7a90eaf7be0c9bb9ac",
+    "results/baseline/run_metadata.json": "5fa1056a93a49b7bfa89dbf841f6d7dd54052b7611262aed78d16120bc0be65b",
+    "results/baseline/verification.json": "acca7a10ccf328f2af217bb8922588367b17584da38e7111ba46dc585be68ef0",
+    "docs/正式基线执行指南.md": "681ff5dab91986706acbb93afab94cb828aeaf7e176130c70a58faf88645f0f4",
+    "docs/正式基线结果.md": "6ccab616d4ecd308b7748d180e6ca8f709123975305c4cb251ef85188666eb5d",
+    "docs/正式基线过程报告.md": "ece4364ee0a7e3c636899c1adc8ab2640c2db97b0ce071cf5e302d5127ee3bb9",
+    "README.md": "0733fec6dec7d4771acbdbb95e2cd4244cd7c67e4d77788c94b28ea954eda752",
+    "requirements.txt": "7daee471129095e405eee915104ebaede051d6eadd4ebfbb8cdb2b18b0e4aa4b"
+  },
+  "split_sha256": {
+    "splits/train.txt": "8079fe6a9649d188972fdb692628cd5893979f664dabcd8f7e88a9ba5fabd4d0",
+    "splits/val.txt": "0d6eebb085928bd8094251f227b768492dd9ad5f2fc3ae49e4308c27b6ddd7a8",
+    "splits/test.txt": "d7788bf009f23dccd77fc57334ee7ee9bfdab72ac95e0dabf4a296a561c06fc6",
+    "splits/exp2.json": "2fbbf5ac6c336247f090ec844046307f13b3c1e4c1bdbd496531b29f96f0c002",
+    "splits_clean/train.txt": "2cf3d9815e7664171aba8c40e87007342c752c4d01119b8637908369ff44d31d",
+    "splits_clean/val.txt": "951dc7c0dd024e846976376208a123c48383e34cfa9ad156eeccce0af4155cff",
+    "splits_clean/test.txt": "ca948f052eb769efa7d0701671fe7700447097fedda2701b7e23242f85d205f2",
+    "splits_clean/exp2.json": "5abb4c9dfb3c5223c73833e94f1614ee5c652dcb260565acd25657b50120bfd4",
+    "splits_clean_cons/train.txt": "b848a459bc64c977d98aae4747da4546363d077c0d0b4a66fadbbb5630e11227",
+    "splits_clean_cons/val.txt": "951dc7c0dd024e846976376208a123c48383e34cfa9ad156eeccce0af4155cff",
+    "splits_clean_cons/test.txt": "965ddc82d7686d9e88e86a9a5c6cdc6af4e88df3e01c2531e001804b0fe933e9",
+    "splits_clean_cons/exp2.json": "dd4443937f78700a1b47246dc87fe3c6753f7fbce3b5fde1385a9133f9abbafb"
+  },
+  "git_commit": null,
+  "notes": [
+    "Test evaluated once; threshold from val only.",
+    "Clean sensitivity: train=clean -> frozen test primary; clean -> clean test reference.",
+    "F1 threshold at val EER; when EER=0 the threshold band is disclosed in the process report.",
+    "Old sanity split verified identical to frozen split; C=0.001 reproduces old EER 0.003151.",
+    "Data, features and models are not part of the repository."
+  ]
+}

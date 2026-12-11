@@ -1,0 +1,6 @@
+experiment,seed,split,condition,eer,f1,auc
+baseline,42,test,matched_64k,0.000000,0.999366,1.000000
+clean_sensitivity,42,test,clean_train__frozen_test,0.000000,0.999366,1.000000
+clean_sensitivity,42,test,clean_train__clean_test,0.000000,0.999366,1.000000
+clean_sensitivity,42,test,clean_cons_train__frozen_test,0.000000,0.999366,1.000000
+clean_sensitivity,42,test,clean_cons_train__clean_cons_test,0.000000,0.999366,1.000000
