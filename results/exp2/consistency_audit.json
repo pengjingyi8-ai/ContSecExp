@@ -1,0 +1,28 @@
+{
+  "checks": {
+    "results_vs_details": true,
+    "metrics_formulas": true,
+    "val_metrics_vs_details": true,
+    "metrics_counts_add_up": true,
+    "figure_threshold_matches_details": true,
+    "figure_fn_matches_details": true,
+    "figure_fn_denominator_is_fake": true
+  },
+  "figure_values": {
+    "fixed_threshold": 4.558996,
+    "midpoint_threshold": -0.062504,
+    "eer_optimal_test_threshold": -3.585588,
+    "TP": 201,
+    "FN": 185,
+    "n_fake": 386,
+    "fn_share_of_fakes": 0.4792746113989637,
+    "caption": "185/386 = 47.9% of Udio fake samples fall below the fixed threshold."
+  },
+  "class_definition": {
+    "positive": "fake",
+    "negative": "real",
+    "recall": "TP/(TP+FN) = fake detection rate",
+    "specificity": "TN/(TN+FP) = real rejection rate",
+    "balanced_accuracy": "(recall + specificity)/2"
+  }
+}

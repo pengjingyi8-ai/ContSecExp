@@ -1,0 +1,13 @@
+experiment,direction,condition,threshold_type,threshold,n,TP,FP,FN,TN,recall,recall_ci_low,recall_ci_high,specificity,specificity_ci_low,specificity_ci_high,balanced_accuracy,ba_ci_low,ba_ci_high,precision,note
+exp2_forward,forward,cross_source,val_eer,4.558996,786,201,0,185,400,0.520725,0.465404,0.574440,1.000000,1.000000,1.000000,0.760363,0.732702,0.787220,1.000000,fixed decision rule
+exp2_forward,forward,cross_source,val_band_midpoint,-0.062504,786,363,0,23,400,0.940415,0.914356,0.961538,1.000000,1.000000,1.000000,0.970207,0.957178,0.980769,1.000000,supplementary; val-only
+exp2_forward,forward,cross_source,eer_optimal_test,-3.585588,786,385,1,1,399,0.997409,0.989820,1.000000,0.997500,0.992500,1.000000,0.997455,0.993553,1.000000,0.997409,explanatory only; not used for selection
+exp2_forward,forward,same_source,val_eer,4.558996,803,402,0,1,400,0.997519,0.992405,1.000000,1.000000,1.000000,1.000000,0.998759,0.996202,1.000000,1.000000,fixed decision rule
+exp2_forward,forward,same_source,val_band_midpoint,-0.062504,803,403,0,0,400,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,supplementary; val-only
+exp2_forward,forward,same_source,eer_optimal_test,4.534983,803,403,0,0,400,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,explanatory only; not used for selection
+exp2_reverse,reverse,cross_source,val_eer,2.589595,803,401,0,2,400,0.995037,0.987500,1.000000,1.000000,1.000000,1.000000,0.997519,0.993750,1.000000,1.000000,fixed decision rule
+exp2_reverse,reverse,cross_source,val_band_midpoint,0.213987,803,403,0,0,400,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,supplementary; val-only
+exp2_reverse,reverse,cross_source,eer_optimal_test,2.077310,803,403,0,0,400,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,explanatory only; not used for selection
+exp2_reverse,reverse,same_source,val_eer,2.589595,786,384,0,2,400,0.994819,0.986877,1.000000,1.000000,1.000000,1.000000,0.997409,0.993438,1.000000,1.000000,fixed decision rule
+exp2_reverse,reverse,same_source,val_band_midpoint,0.213987,786,386,0,0,400,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,supplementary; val-only
+exp2_reverse,reverse,same_source,eer_optimal_test,0.605108,786,386,0,0,400,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,explanatory only; not used for selection

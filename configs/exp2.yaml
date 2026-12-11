@@ -1,0 +1,31 @@
+# Experiment 2: leave-one-generator-out generalization
+version: v1.0
+
+data:
+  root: D:/sonics
+  manifest: manifests/final_6000.csv
+  feat_dir: feat_mean_64k
+  splits: splits
+  exp2_split: splits/exp2.json
+  expected_rows: 6000
+
+features:
+  dim: 1024
+
+classifier:
+  C: 1.0
+  max_iter: 1000
+  class_weight: balanced
+  solver: lbfgs
+  random_state: 42
+
+eval:
+  directions: [forward, reverse]
+  bootstrap:
+    n_resamples: 1000
+    seed: 42
+    ci: 0.95
+
+paths:
+  results: results/exp2
+  artifacts: artifacts/exp2

@@ -1,0 +1,217 @@
+{
+  "conditions": {
+    "forward_cross": {
+      "real_samples": 400,
+      "real_unique_groups": 400,
+      "real_max_group_size": 1,
+      "fake_samples": 386,
+      "fake_unique_groups": 321,
+      "fake_groups_gt1": 65,
+      "fake_max_group_size": 2
+    },
+    "forward_same": {
+      "real_samples": 400,
+      "real_unique_groups": 400,
+      "real_max_group_size": 1,
+      "fake_samples": 403,
+      "fake_unique_groups": 279,
+      "fake_groups_gt1": 124,
+      "fake_max_group_size": 2
+    },
+    "reverse_cross": {
+      "real_samples": 400,
+      "real_unique_groups": 400,
+      "real_max_group_size": 1,
+      "fake_samples": 403,
+      "fake_unique_groups": 279,
+      "fake_groups_gt1": 124,
+      "fake_max_group_size": 2
+    },
+    "reverse_same": {
+      "real_samples": 400,
+      "real_unique_groups": 400,
+      "real_max_group_size": 1,
+      "fake_samples": 386,
+      "fake_unique_groups": 321,
+      "fake_groups_gt1": 65,
+      "fake_max_group_size": 2
+    }
+  },
+  "seed_stability": {
+    "forward": [
+      {
+        "seed": 42,
+        "delta_eer_ci": [
+          0.0,
+          0.010052141908778484
+        ],
+        "delta_f1_ci": [
+          -0.3565174156725166,
+          -0.2698366268667386
+        ],
+        "delta_auc_ci": [
+          -0.0002194442271590241,
+          0.0
+        ],
+        "p_approx": 0.296
+      },
+      {
+        "seed": 43,
+        "delta_eer_ci": [
+          0.0,
+          0.010181683601372738
+        ],
+        "delta_f1_ci": [
+          -0.35727979396426435,
+          -0.2721014244624025
+        ],
+        "delta_auc_ci": [
+          -0.00021209592730502545,
+          0.0
+        ],
+        "p_approx": 0.324
+      },
+      {
+        "seed": 44,
+        "delta_eer_ci": [
+          0.0,
+          0.010181683601372738
+        ],
+        "delta_f1_ci": [
+          -0.35830448032833545,
+          -0.2697665457241982
+        ],
+        "delta_auc_ci": [
+          -0.00021739847424573632,
+          0.0
+        ],
+        "p_approx": 0.278
+      }
+    ],
+    "reverse": [
+      {
+        "seed": 42,
+        "delta_eer_ci": [
+          0.0,
+          0.0
+        ],
+        "delta_f1_ci": [
+          -0.0049919194285808835,
+          0.005247402083224509
+        ],
+        "delta_auc_ci": [
+          -1.1102230246251565e-16,
+          1.1102230246251565e-16
+        ],
+        "p_approx": 1.0
+      },
+      {
+        "seed": 43,
+        "delta_eer_ci": [
+          0.0,
+          0.0
+        ],
+        "delta_f1_ci": [
+          -0.005053432337856181,
+          0.005204870783184606
+        ],
+        "delta_auc_ci": [
+          -1.1102230246251565e-16,
+          1.1102230246251565e-16
+        ],
+        "p_approx": 1.0
+      },
+      {
+        "seed": 44,
+        "delta_eer_ci": [
+          0.0,
+          0.0
+        ],
+        "delta_f1_ci": [
+          -0.0049203574385857035,
+          0.0052472890639361945
+        ],
+        "delta_auc_ci": [
+          -1.1102230246251565e-16,
+          1.1102230246251565e-16
+        ],
+        "p_approx": 1.0
+      }
+    ]
+  },
+  "strategy_comparison": {
+    "forward": {
+      "shared_group": {
+        "delta_eer_ci": [
+          0.0,
+          0.010052141908778484
+        ],
+        "mean": 0.0036977283565016003,
+        "p_approx": 0.296,
+        "n_resamples": 1000
+      },
+      "independent_group": {
+        "delta_eer_ci": [
+          0.0,
+          0.01022296275937889
+        ],
+        "mean": 0.0035177358904574687,
+        "p_approx": 0.296,
+        "n_resamples": 1000
+      },
+      "sample": {
+        "delta_eer_ci": [
+          0.0,
+          0.010181347150259087
+        ],
+        "mean": 0.0035798704663212505,
+        "p_approx": 0.28,
+        "n_resamples": 1000
+      }
+    },
+    "reverse": {
+      "shared_group": {
+        "delta_eer_ci": [
+          0.0,
+          0.0
+        ],
+        "mean": 0.0,
+        "p_approx": 1.0,
+        "n_resamples": 1000
+      },
+      "independent_group": {
+        "delta_eer_ci": [
+          0.0,
+          0.0
+        ],
+        "mean": 0.0,
+        "p_approx": 1.0,
+        "n_resamples": 1000
+      },
+      "sample": {
+        "delta_eer_ci": [
+          0.0,
+          0.0
+        ],
+        "mean": 0.0,
+        "p_approx": 1.0,
+        "n_resamples": 1000
+      }
+    }
+  },
+  "checks": {
+    "forward_shared_real_scores_identical": true,
+    "reverse_shared_real_scores_identical": true,
+    "fixed_threshold_not_reselected": true,
+    "no_training_no_resplit": true
+  },
+  "notes": [
+    "Resampling unit: real by artist, fake by id.",
+    "Delta bootstrap shares real resamples; cross/same fake groups resampled independently.",
+    "Threshold fixed at the val-EER threshold; not reselected inside bootstrap.",
+    "95% CI is a percentile bootstrap interval over 1000 group resamples.",
+    "bootstrap_p is an approximate sign bootstrap p = 2*min(P(delta<=0), P(delta>=0)), not an exact test; use CI as primary.",
+    "Seeds 42/43/44 are bootstrap resampling seeds, not model-training seeds; the model is trained once.",
+    "Group and sample-level variants are reported for sensitivity."
+  ]
+}

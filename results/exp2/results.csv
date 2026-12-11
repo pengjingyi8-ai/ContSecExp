@@ -1,0 +1,5 @@
+experiment,seed,split,condition,eer,f1,auc
+exp2_forward,42,test,cross_source,0.002545,0.684838,0.999935
+exp2_forward,42,test,same_source,0.000000,0.998758,1.000000
+exp2_reverse,42,test,cross_source,0.000000,0.997512,1.000000
+exp2_reverse,42,test,same_source,0.000000,0.997403,1.000000

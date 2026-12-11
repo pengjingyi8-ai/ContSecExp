@@ -1,0 +1,133 @@
+{
+  "timestamp": "2026-12-11T18:28:46",
+  "command": "D:\\Content Security Final\\ContSecExp\\src\\exp2.py --config configs/exp2.yaml",
+  "data_root": "D:\\sonics",
+  "config": {
+    "version": "v1.0",
+    "data": {
+      "root": "D:/sonics",
+      "manifest": "manifests/final_6000.csv",
+      "feat_dir": "feat_mean_64k",
+      "splits": "splits",
+      "exp2_split": "splits/exp2.json",
+      "expected_rows": 6000
+    },
+    "features": {
+      "dim": 1024
+    },
+    "classifier": {
+      "C": 1.0,
+      "max_iter": 1000,
+      "class_weight": "balanced",
+      "solver": "lbfgs",
+      "random_state": 42
+    },
+    "eval": {
+      "directions": [
+        "forward",
+        "reverse"
+      ],
+      "bootstrap": {
+        "n_resamples": 1000,
+        "seed": 42,
+        "ci": 0.95
+      }
+    },
+    "paths": {
+      "results": "results/exp2",
+      "artifacts": "artifacts/exp2"
+    }
+  },
+  "versions": {
+    "python": "3.13.9",
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "scikit_learn": "1.7.2"
+  },
+  "git_commit": "38235a9b29676ff7a806d9c332cfed739eba3efc",
+  "split_hashes": {
+    "train.txt": "8079fe6a9649d188972fdb692628cd5893979f664dabcd8f7e88a9ba5fabd4d0",
+    "val.txt": "0d6eebb085928bd8094251f227b768492dd9ad5f2fc3ae49e4308c27b6ddd7a8",
+    "test.txt": "d7788bf009f23dccd77fc57334ee7ee9bfdab72ac95e0dabf4a296a561c06fc6",
+    "exp2.json": "2fbbf5ac6c336247f090ec844046307f13b3c1e4c1bdbd496531b29f96f0c002"
+  },
+  "exp2_json_sha256": "2fbbf5ac6c336247f090ec844046307f13b3c1e4c1bdbd496531b29f96f0c002",
+  "validation": {
+    "variant": "full",
+    "n_manifest": 6000,
+    "n_train": 4213,
+    "n_val": 598,
+    "n_test": 1189,
+    "n_covered": 6000,
+    "n_excluded": 0,
+    "feature_files": 6000,
+    "status": "ok"
+  },
+  "direction_checks": {
+    "forward": {
+      "checks": {
+        "train_cross_disjoint": true,
+        "train_same_disjoint": true,
+        "val_train_cross_same_disjoint": true,
+        "cross_equals_real_plus_target_fake": true,
+        "same_equals_real_plus_train_fake": true,
+        "val_equals_real_plus_train_fake": true,
+        "cross_same_share_real": true
+      },
+      "counts": {
+        "train": 2817,
+        "val": 380,
+        "cross": 786,
+        "same": 803,
+        "real_test": 400
+      }
+    },
+    "reverse": {
+      "checks": {
+        "train_cross_disjoint": true,
+        "train_same_disjoint": true,
+        "val_train_cross_same_disjoint": true,
+        "cross_equals_real_plus_target_fake": true,
+        "same_equals_real_plus_train_fake": true,
+        "val_equals_real_plus_train_fake": true,
+        "cross_same_share_real": true
+      },
+      "counts": {
+        "train": 2796,
+        "val": 418,
+        "cross": 803,
+        "same": 786,
+        "real_test": 400
+      }
+    }
+  },
+  "models": {
+    "forward": {
+      "n_iter": 12,
+      "warnings": []
+    },
+    "reverse": {
+      "n_iter": 13,
+      "warnings": []
+    }
+  },
+  "thresholds": {
+    "forward": {
+      "val_eer": 0.0,
+      "threshold": 4.55899562283785,
+      "band_low": -4.684002840957054,
+      "band_high": 4.55899562283785,
+      "midpoint": -0.06250360905960184,
+      "val_n": 380
+    },
+    "reverse": {
+      "val_eer": 0.0,
+      "threshold": 2.589594992477774,
+      "band_low": -2.161620178649269,
+      "band_high": 2.589594992477774,
+      "midpoint": 0.21398740691425266,
+      "val_n": 418
+    }
+  },
+  "runtime_sec": 20.85
+}
