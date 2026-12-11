@@ -42,12 +42,13 @@
     "splits_clean_cons/test.txt": "965ddc82d7686d9e88e86a9a5c6cdc6af4e88df3e01c2531e001804b0fe933e9",
     "splits_clean_cons/exp2.json": "dd4443937f78700a1b47246dc87fe3c6753f7fbce3b5fde1385a9133f9abbafb"
   },
-  "git_commit": null,
+  "git_commit": "eb5105619743dd7f3bd0152fb3c9cd231be8bd37",
   "notes": [
     "Test evaluated once; threshold from val only.",
     "Clean sensitivity: train=clean -> frozen test primary; clean -> clean test reference.",
     "F1 threshold at val EER; when EER=0 the threshold band is disclosed in the process report.",
     "Old sanity split verified identical to frozen split; C=0.001 reproduces old EER 0.003151.",
     "Data, features and models are not part of the repository."
-  ]
+  ],
+  "git_branch": "suky77/baseline"
 }
