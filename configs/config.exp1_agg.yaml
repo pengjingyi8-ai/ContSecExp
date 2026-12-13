@@ -1,0 +1,46 @@
+version: exp1-aggregators-v1.0
+data:
+  root: D:/AA内容安全理论/开题报告/sonics
+  manifest: manifests/final_6000.csv
+  feat_frames_dir: feat_frames_64k
+  feat_mean_dir: feat_mean_64k
+  splits:
+    full: splits
+    exp2: splits/exp2.json
+  expected_rows: 6000
+features:
+  model: m-a-p/MERT-v1-330M
+  layer: last
+  dim: 1024
+  n_frames: 2244
+  # window seconds -> number of leading frames (same skip_time start)
+  window_frames: {2: 150, 10: 750, 30: 2244}
+classifier:
+  type: logistic_regression
+  C: 1.0
+  max_iter: 1000
+  class_weight: balanced
+  solver: lbfgs
+  random_state: 42
+exp1:
+  splits: [main, exp2_forward, exp2_reverse]
+  windows: [2, 10, 30]
+  aggregators: [mean, attn, lstm]
+  stride_target: 250      # auto: stride = ceil(window_frames / stride_target)
+  lstm_hidden: 128
+  epochs: 20
+  lr: 0.001
+  batch_size: 32
+  seeds: [42]
+  distortion_split: null  # 失真难切分（train 干净 / test 失真）：等 C 产出失真帧级特征后启用
+eval:
+  metrics: [eer, f1, auc]
+  f1_threshold: val_eer
+  bootstrap:
+    n_resamples: 1000
+    seed: 42
+    unit: group
+    ci: 0.95
+paths:
+  results: results/exp1_agg
+  artifacts: artifacts/exp1_agg

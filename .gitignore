@@ -6,6 +6,7 @@ venv/
 artifacts/
 *.7z
 *.zip
+*.log
 
 # local data should never be committed
 data/

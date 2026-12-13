@@ -4,3 +4,4 @@ scikit-learn
 scipy
 joblib
 PyYAML
+torch  # 实验1 attention/LSTM 聚合器需要（CPU 版即可）

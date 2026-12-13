@@ -2,19 +2,24 @@
 
 面向端到端 AI 生成整首歌检测的课程实验仓库。
 
-当前内容：**A 组正式基线**（MERT mean 特征 + 逻辑回归）与 clean 敏感性。实验 1/3/4/5、文本特征与 SpecTTTra 参考推理由其他成员负责，尚未加入本仓库。
+当前内容：**A 组正式基线**（MERT mean 特征 + 逻辑回归）与 clean 敏感性；**实验 1 时序聚合**（mean / attention / LSTM）。实验 3/4/5、文本特征与 SpecTTTra 参考推理由其他成员负责，尚未加入本仓库。
 
 ## 目录
 
 ```text
 configs/config.yaml        固定口径与路径（唯一事实来源）
+configs/config.exp1_agg.yaml 实验1 聚合器配置
 src/data.py                manifest / 冻结切分 / 特征加载
 src/validation.py          防泄漏与覆盖率校验
 src/metrics.py             EER / F1 / AUC 与 group bootstrap
 src/baseline.py            正式基线 + clean 敏感性
+src/exp1_aggregators.py    实验1 时序聚合（mean / attn / lstm）
 docs/正式基线执行指南.md     执行口径、产物与验收
+docs/实验1小结.md           实验1 结论与限制
 results/baseline/          结果（运行后生成）
+results/exp1_agg/          实验1 结果（运行后生成）
 artifacts/baseline/        模型与 scaler（不进版本库）
+artifacts/exp1_agg/        实验1 模型与帧缓存（不进版本库）
 ```
 
 ## 数据前置
@@ -38,6 +43,9 @@ python -m src.baseline --config configs/config.yaml --skip-clean
 
 # 独立核查（指标复算、阈值带、C 敏感性、clean 诊断、旧切分一致性）
 python -m src.verify --config configs/config.yaml
+
+# 实验1 时序聚合（默认跑满 3 切分 × 3 窗口 × 3 聚合器；注意：部分运行会覆盖对应切分的 CSV）
+python -m src.exp1_aggregators --config configs/config.exp1_agg.yaml
 ```
 
 ## 产物
