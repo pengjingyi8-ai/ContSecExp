@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""ASR 对照：对失真音频用 faster-whisper 转写，再用 BGE-M3 编码文本特征。
+
+目的：检验“文本稳健”是否在真实 ASR 设置下仍成立（官方歌词是理想上限）。
+注意：BGE-M3 这里用 transformers AutoModel 的 CLS 池化 + L2 归一化，
+与 feat_text（sentence-transformers）近似但不完全一致，仅作对照。
+
+用法：
+  python asr_text_extract.py --data-root /cloud/sonics --limit-per-class 50 --device cuda --distortion mp3_8
+"""
+import argparse
+import hashlib
+import os
+import subprocess
+import tempfile
+
+import numpy as np
+import pandas as pd
+import torch
+from transformers import AutoModel, AutoTokenizer
+
+
+def load_audio(path, sr=24000):
+    import librosa
+    y, _ = librosa.load(path, sr=sr, mono=True)
+    return y
+
+
+def distort(src, dist):
+    if dist == "clean":
+        return load_audio(src)
+    if dist == "mp3_8":
+        base = os.path.splitext(os.path.basename(src))[0]
+        tmp = tempfile.mkdtemp(prefix="asr_")
+        mp3 = os.path.join(tmp, f"{base}.mp3")
+        wav = os.path.join(tmp, f"{base}.wav")
+        subprocess.run(["ffmpeg", "-y", "-i", src, "-codec:a", "libmp3lame",
+                        "-b:a", "8k", mp3], check=True, capture_output=True)
+        subprocess.run(["ffmpeg", "-y", "-i", mp3, "-ar", "24000", "-ac", "1",
+                        wav], check=True, capture_output=True)
+        return load_audio(wav)
+    if dist == "noise0db":
+        y = load_audio(src)
+        rms = float(np.sqrt(np.mean(y ** 2))) + 1e-9
+        seed = int(hashlib.md5(src.encode()).hexdigest()[:8], 16)
+        noise = np.random.default_rng(seed).normal(0.0, rms, len(y))
+        return y + noise
+    raise ValueError(dist)
+
+
+def transcribe(y_24k, whisper_model):
+    import soundfile as sf
+    fd, p = tempfile.mkstemp(suffix=".wav")
+    os.close(fd)
+    sf.write(p, y_24k.astype("float32"), 24000)
+    try:
+        segments, _ = whisper_model.transcribe(p, beam_size=5)
+        text = "".join(seg.text for seg in segments).strip()
+    finally:
+        os.remove(p)
+    return text
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data-root", default=r"D:\SONICS")
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--device", default="cuda")
+    ap.add_argument("--limit-per-class", type=int, default=0)
+    ap.add_argument("--distortion", default="mp3_8")
+    ap.add_argument("--whisper-model", default="large-v3")
+    ap.add_argument("--bge-model", default="BAAI/bge-m3")
+    args = ap.parse_args()
+
+    root = args.data_root
+    out_root = args.out or os.path.join(root, "feat_text_asr", args.distortion)
+    os.makedirs(out_root, exist_ok=True)
+
+    from faster_whisper import WhisperModel
+    whisper = WhisperModel(args.whisper_model, device=args.device, compute_type="float16")
+    tok = AutoTokenizer.from_pretrained(args.bge_model)
+    bge = AutoModel.from_pretrained(args.bge_model).to(args.device).eval()
+
+    manifest = pd.read_csv(os.path.join(root, "manifests", "final_6000.csv"))
+    manifest["track_id"] = manifest["track_id"].astype(str)
+    if args.limit_per_class > 0:
+        if "source" in manifest.columns:
+            manifest["src"] = manifest["source"].astype(str).str.lower()
+        else:
+            manifest["src"] = manifest["label"].astype(str).str.lower()
+        sel = []
+        for src, grp in manifest.groupby("src"):
+            sel.append(grp.sample(n=min(args.limit_per_class, len(grp)), random_state=42))
+        sub = pd.concat(sel)
+    else:
+        sub = manifest
+
+    for _, row in sub.iterrows():
+        tid = row["track_id"]
+        out_p = os.path.join(out_root, f"{tid}.npy")
+        if os.path.exists(out_p):
+            continue
+        src_wav = os.path.join(root, "wav24k", f"{tid}.wav")
+        if not os.path.exists(src_wav):
+            continue
+        try:
+            y = distort(src_wav, args.distortion)
+            text = transcribe(y, whisper)
+            if not text:
+                print(f"[empty asr] {tid}")
+                continue
+            inputs = tok([text], padding=True, truncation=True, max_length=512,
+                         return_tensors="pt")
+            inputs = {k: v.to(args.device) for k, v in inputs.items()}
+            with torch.no_grad():
+                out = bge(**inputs)
+            h = out.last_hidden_state[0, 0]
+            h = h / (h.norm() + 1e-8)
+            np.save(out_p, h.cpu().numpy().astype("float32"))
+        except Exception as e:  # noqa: BLE001
+            print(f"[fail] {tid}: {e}")
+            continue
+        print(f"[ok] {tid}")
+
+    print(f"done -> {out_root}")
+
+
+if __name__ == "__main__":
+    main()
