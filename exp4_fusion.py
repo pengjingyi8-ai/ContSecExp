@@ -47,10 +47,14 @@ def bootstrap_ci(fn, y, s, n_boot=1000, seed=42, alpha=0.05):
     y = np.asarray(y, dtype=float)
     s = np.asarray(s, dtype=float)
     n = len(y)
-    vals = np.empty(n_boot)
+    vals = []
     for k in range(n_boot):
         i = rng.integers(0, n, n)
-        vals[k] = fn(y[i], s[i])
+        if len(np.unique(y[i])) < 2:
+            continue
+        vals.append(fn(y[i], s[i]))
+    if not vals:
+        return float("nan"), float("nan")
     return round(float(np.percentile(vals, 100 * alpha / 2)), 4), \
            round(float(np.percentile(vals, 100 * (1 - alpha / 2))), 4)
 
