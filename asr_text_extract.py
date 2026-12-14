@@ -64,6 +64,7 @@ def main():
     ap.add_argument("--limit-per-class", type=int, default=0)
     ap.add_argument("--distortion", default="mp3_8")
     ap.add_argument("--whisper-model", default="large-v3")
+    ap.add_argument("--whisper-device", default="cuda")
     ap.add_argument("--bge-model", default="BAAI/bge-m3")
     ap.add_argument("--mode", default="asr", choices=["asr", "official"])
     args = ap.parse_args()
@@ -79,7 +80,7 @@ def main():
     lyrics_map = {}
     if args.mode == "asr":
         from faster_whisper import WhisperModel
-        whisper = WhisperModel(args.whisper_model, device=args.device, compute_type="float16")
+        whisper = WhisperModel(args.whisper_model, device=args.whisper_device, compute_type="float16")
     else:
         lyrics = pd.read_csv(os.path.join(root, "manifests", "lyrics_clean.csv"))
         lyrics_map = {
