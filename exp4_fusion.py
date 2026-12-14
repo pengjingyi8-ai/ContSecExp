@@ -70,13 +70,18 @@ def fit_probe(Xtr, ytr, Xva, Xte, seed):
 
 
 def best_weight(yva, va_a, va_t):
-    best_w, best_auc = 0.5, -1.0
+    best_auc = -1.0
+    candidates = []
     for w in np.linspace(0.0, 1.0, 21):
         s = w * va_a + (1.0 - w) * va_t
         auc = float(roc_auc_score(yva, s))
-        if auc > best_auc:
-            best_auc, best_w = auc, w
-    return float(best_w)
+        if auc > best_auc + 1e-6:
+            best_auc = auc
+            candidates = [w]
+        elif abs(auc - best_auc) <= 1e-6:
+            candidates.append(w)
+    # 多个权重并列最优（如 val 饱和时全 1.0）时，取最接近 0.5 的
+    return float(min(candidates, key=lambda x: abs(x - 0.5)))
 
 
 def metrics(yva, va_s, yte, te_s):
