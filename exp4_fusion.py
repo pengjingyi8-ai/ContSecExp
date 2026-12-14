@@ -28,6 +28,33 @@ def brier(y, s):
     return float(np.mean((np.asarray(s, dtype=float) - np.asarray(y, dtype=float)) ** 2))
 
 
+def ece(y, s, n_bins=10):
+    y = np.asarray(y, dtype=float)
+    s = np.asarray(s, dtype=float)
+    bins = np.linspace(0.0, 1.0, n_bins + 1)
+    idx = np.clip(np.digitize(s, bins) - 1, 0, n_bins - 1)
+    total = 0.0
+    for b in range(n_bins):
+        m = idx == b
+        if m.sum() == 0:
+            continue
+        total += (m.sum() / len(y)) * abs(float(y[m].mean()) - float(s[m].mean()))
+    return float(total)
+
+
+def bootstrap_ci(fn, y, s, n_boot=1000, seed=42, alpha=0.05):
+    rng = np.random.default_rng(seed)
+    y = np.asarray(y, dtype=float)
+    s = np.asarray(s, dtype=float)
+    n = len(y)
+    vals = np.empty(n_boot)
+    for k in range(n_boot):
+        i = rng.integers(0, n, n)
+        vals[k] = fn(y[i], s[i])
+    return round(float(np.percentile(vals, 100 * alpha / 2)), 4), \
+           round(float(np.percentile(vals, 100 * (1 - alpha / 2))), 4)
+
+
 def load_split(root, name):
     with open(os.path.join(root, "splits", name), encoding="utf-8") as f:
         return [ln.strip() for ln in f if ln.strip()]
@@ -91,7 +118,8 @@ def metrics(yva, va_s, yte, te_s):
     return {"eer": round(te_eer, 4),
             "f1": round(float(f1_score(yte, pred, zero_division=0)), 4),
             "auc": round(float(roc_auc_score(yte, te_s)), 4),
-            "brier": round(brier(yte, te_s), 4)}
+            "brier": round(brier(yte, te_s), 4),
+            "ece": round(ece(yte, te_s), 4)}
 
 
 def main():
@@ -148,6 +176,8 @@ def main():
     te = [idx[t] for t in test_ids if t in idx]
 
     rows = []
+    seed0_te = {}
+    seed0_thr = {}
     for seed in range(args.seeds):
         va_a = np.zeros(len(va), dtype=float)
         te_a = np.zeros(len(te), dtype=float)
@@ -167,11 +197,28 @@ def main():
                       "split": args.split,
                       "fusion_w": round(w, 4) if name == "fusion" else None})
             rows.append(m)
+            if seed == 0:
+                seed0_te[name] = te_s
+                seed0_thr[name] = compute_eer_thr(y[va], va_s)[1]
 
     df = pd.DataFrame(rows)
     out_csv = os.path.join(out_dir, f"exp4_{args.tag}_{args.split}.csv")
     df.to_csv(out_csv, index=False)
-    print(df.groupby("variant")[["eer", "f1", "auc", "brier"]].agg(["mean", "std"]).round(4))
+    print(df.groupby("variant")[["eer", "f1", "auc", "brier", "ece"]].agg(["mean", "std"]).round(4))
+
+    if seed0_te:
+        ci_rows = []
+        for name, te_s in seed0_te.items():
+            thr = seed0_thr[name]
+            ci_rows.append({
+                "variant": name,
+                "eer_ci95": bootstrap_ci(lambda yy, ss: compute_eer_thr(yy, ss)[0], y[te], te_s),
+                "f1_ci95": bootstrap_ci(lambda yy, ss: f1_score(yy, (ss >= thr).astype(int), zero_division=0), y[te], te_s),
+                "auc_ci95": bootstrap_ci(lambda yy, ss: float(roc_auc_score(yy, ss)), y[te], te_s),
+                "brier_ci95": bootstrap_ci(brier, y[te], te_s),
+                "ece_ci95": bootstrap_ci(ece, y[te], te_s),
+            })
+        print(pd.DataFrame(ci_rows).to_string(index=False))
     print(f"written -> {out_csv}")
 
 
