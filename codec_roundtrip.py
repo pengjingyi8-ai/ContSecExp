@@ -47,6 +47,15 @@ def encodec_roundtrip(y_24k, model, processor, device):
     return y_hat.squeeze().cpu().numpy()
 
 
+def dac_roundtrip(y_24k, model, device):
+    x = torch.from_numpy(y_24k).float().unsqueeze(0).unsqueeze(0).to(device)
+    with torch.no_grad():
+        enc = model.encode(x)
+        z = enc[0] if isinstance(enc, (tuple, list)) else enc
+        y_hat = model.decode(z)
+    return y_hat.squeeze().cpu().numpy()
+
+
 def eer(y, s):
     fpr, tpr, _ = roc_curve(y, s)
     fnr = 1.0 - tpr
@@ -90,6 +99,8 @@ def main():
     ap.add_argument("--limit-per-class", type=int, default=100)
     ap.add_argument("--mert-model", default="m-a-p/MERT-v1-330M")
     ap.add_argument("--encodec-model", default="facebook/encodec_24khz")
+    ap.add_argument("--codec", default="encodec", choices=["encodec", "dac"])
+    ap.add_argument("--dac-model", default="descript/dac_24khz")
     args = ap.parse_args()
 
     root = args.data_root
@@ -111,8 +122,13 @@ def main():
 
     proc = Wav2Vec2FeatureExtractor.from_pretrained(args.mert_model)
     mert = AutoModel.from_pretrained(args.mert_model, trust_remote_code=True).to(args.device).eval()
-    enc_proc = AutoProcessor.from_pretrained(args.encodec_model)
-    enc = EncodecModel.from_pretrained(args.encodec_model).to(args.device).eval()
+    if args.codec == "dac":
+        from dac import DAC
+        codec = DAC.from_pretrained(args.dac_model).to(args.device).eval()
+        enc_proc = None
+    else:
+        enc_proc = AutoProcessor.from_pretrained(args.encodec_model)
+        codec = EncodecModel.from_pretrained(args.encodec_model).to(args.device).eval()
 
     train = set(load_split(root, "train.txt"))
     test = set(load_split(root, "test.txt"))
@@ -132,10 +148,13 @@ def main():
         if row["src"] == "real":
             feat_real[tid] = f
             try:
-                y_c = encodec_roundtrip(y, enc, enc_proc, args.device)
+                if args.codec == "dac":
+                    y_c = dac_roundtrip(y, codec, args.device)
+                else:
+                    y_c = encodec_roundtrip(y, codec, enc_proc, args.device)
                 feat_coded[tid] = mert_mean(y_c, mert, proc, args.device)
             except Exception as e:  # noqa: BLE001
-                print(f"[encodec fail] {tid}: {e}")
+                print(f"[codec fail] {tid}: {e}")
         else:
             feat_fake[tid] = f
 
