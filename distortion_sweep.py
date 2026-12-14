@@ -44,9 +44,11 @@ def dist_resample(src, target_sr, tmp_dir):
 
 
 def dist_noise(src, snr_db, tmp_dir):
+    import hashlib
     y = load_audio(src, 24000)
     rms = float(np.sqrt(np.mean(y ** 2))) + 1e-9
-    noise = np.random.default_rng(0).normal(0.0, rms / (10 ** (snr_db / 20)), len(y))
+    seed = int(hashlib.md5(src.encode()).hexdigest()[:8], 16)
+    noise = np.random.default_rng(seed).normal(0.0, rms / (10 ** (snr_db / 20)), len(y))
     return y + noise
 
 
