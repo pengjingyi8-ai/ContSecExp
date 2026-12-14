@@ -71,14 +71,27 @@ def main():
     ap.add_argument("--distortion", default="mp3_8")
     ap.add_argument("--whisper-model", default="large-v3")
     ap.add_argument("--bge-model", default="BAAI/bge-m3")
+    ap.add_argument("--mode", default="asr", choices=["asr", "official"])
     args = ap.parse_args()
 
     root = args.data_root
-    out_root = args.out or os.path.join(root, "feat_text_asr", args.distortion)
+    if args.mode == "official":
+        out_root = args.out or os.path.join(root, "feat_text_auto")
+    else:
+        out_root = args.out or os.path.join(root, "feat_text_asr", args.distortion)
     os.makedirs(out_root, exist_ok=True)
 
-    from faster_whisper import WhisperModel
-    whisper = WhisperModel(args.whisper_model, device=args.device, compute_type="float16")
+    whisper = None
+    lyrics_map = {}
+    if args.mode == "asr":
+        from faster_whisper import WhisperModel
+        whisper = WhisperModel(args.whisper_model, device=args.device, compute_type="float16")
+    else:
+        lyrics = pd.read_csv(os.path.join(root, "manifests", "lyrics_clean.csv"))
+        lyrics_map = {
+            str(r["track_id"]): ("" if pd.isna(r.get("lyrics_clean")) else str(r["lyrics_clean"]))
+            for _, r in lyrics.iterrows()
+        }
     tok = AutoTokenizer.from_pretrained(args.bge_model)
     bge = AutoModel.from_pretrained(args.bge_model).to(args.device).eval()
 
@@ -101,12 +114,18 @@ def main():
         out_p = os.path.join(out_root, f"{tid}.npy")
         if os.path.exists(out_p):
             continue
-        src_wav = os.path.join(root, "wav24k", f"{tid}.wav")
-        if not os.path.exists(src_wav):
-            continue
         try:
-            y = distort(src_wav, args.distortion)
-            text = transcribe(y, whisper)
+            if args.mode == "official":
+                text = lyrics_map.get(tid, "")
+                if not text.strip():
+                    print(f"[empty lyrics] {tid}")
+                    continue
+            else:
+                src_wav = os.path.join(root, "wav24k", f"{tid}.wav")
+                if not os.path.exists(src_wav):
+                    continue
+                y = distort(src_wav, args.distortion)
+                text = transcribe(y, whisper)
             if not text:
                 print(f"[empty asr] {tid}")
                 continue
