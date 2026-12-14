@@ -50,16 +50,10 @@ def distort(src, dist):
 
 
 def transcribe(y_24k, whisper_model):
-    import soundfile as sf
-    fd, p = tempfile.mkstemp(suffix=".wav")
-    os.close(fd)
-    sf.write(p, y_24k.astype("float32"), 24000)
-    try:
-        segments, _ = whisper_model.transcribe(p, beam_size=5)
-        text = "".join(seg.text for seg in segments).strip()
-    finally:
-        os.remove(p)
-    return text
+    import librosa
+    y16 = librosa.resample(y_24k, orig_sr=24000, target_sr=16000).astype("float32")
+    segments, _ = whisper_model.transcribe(y16, beam_size=5)
+    return "".join(seg.text for seg in segments).strip()
 
 
 def main():
