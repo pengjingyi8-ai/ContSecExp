@@ -43,6 +43,15 @@ def distort_resample8k(src_path):
     return librosa.resample(y, orig_sr=8000, target_sr=24000)
 
 
+def distort_noise(src_path, snr_db, tmp_dir):
+    import hashlib
+    y = load_audio(src_path, 24000)
+    rms = float(np.sqrt(np.mean(y ** 2))) + 1e-9
+    seed = int(hashlib.md5(src_path.encode()).hexdigest()[:8], 16)
+    noise = np.random.default_rng(seed).normal(0.0, rms / (10 ** (snr_db / 20)), len(y))
+    return y + noise
+
+
 def distort_speed(src_path, rate):
     import librosa
     y = load_audio(src_path, 24000)
@@ -54,8 +63,12 @@ def apply_distortion(src_path, dist, tmp_dir):
         return load_audio(src_path)
     if dist == "mp3_32":
         return distort_mp3(src_path, "32k", tmp_dir)
+    if dist == "mp3_8":
+        return distort_mp3(src_path, "8k", tmp_dir)
     if dist == "mp3_128":
         return distort_mp3(src_path, "128k", tmp_dir)
+    if dist == "noise0db":
+        return distort_noise(src_path, 0, tmp_dir)
     if dist == "resample8k":
         return distort_resample8k(src_path)
     if dist == "speed_up":
