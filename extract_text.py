@@ -3,12 +3,12 @@
 """为 Exp4 准备文本特征。
 
 - 默认：对 lyrics_clean 用 BGE-M3 提归一化嵌入 -> feat_text/{track_id}.npy
-- --whisper：对 wav24k 用 Whisper large-v3 转写 -> whisper_txt/{track_id}.txt
-  （转写很慢，建议先只跑 test/val，或用 faster-whisper）
+- --whisper：对 wav24k 用 faster-whisper large-v3 转写 -> whisper_txt/{track_id}.txt
+  （转写很慢，建议先只跑 test/val）
 
 用法：
-  python extract_text.py --data-root D:\\sonics --device cuda
-  python extract_text.py --data-root D:\\sonics --device cuda --whisper
+  python extract_text.py --data-root /cloud/sonics --device cuda
+  python extract_text.py --data-root /cloud/sonics --device cuda --whisper
 """
 import argparse
 import os
@@ -25,7 +25,7 @@ def bge_m3(data_root, out_dir, device):
     os.makedirs(out_dir, exist_ok=True)
     for _, row in lyrics.iterrows():
         tid = str(row["track_id"])
-        text = "" if pd.isna(row.get("clean")) else str(row["clean"])
+        text = "" if pd.isna(row.get("lyrics_clean")) else str(row["lyrics_clean"])
         if not text.strip():
             print(f"[skip empty] {tid}")
             continue
@@ -35,10 +35,10 @@ def bge_m3(data_root, out_dir, device):
 
 
 def whisper(data_root, out_dir, device):
-    import whisper
+    from faster_whisper import WhisperModel
 
     manifest = pd.read_csv(os.path.join(data_root, "manifests", "final_6000.csv"))
-    model = whisper.load_model("large-v3", device=device)
+    model = WhisperModel("large-v3", device=device, compute_type="float16")
     os.makedirs(out_dir, exist_ok=True)
     for _, row in manifest.iterrows():
         tid = str(row["track_id"])
@@ -48,9 +48,10 @@ def whisper(data_root, out_dir, device):
         if not os.path.exists(wav_path):
             print(f"[skip missing] {wav_path}")
             continue
-        result = model.transcribe(wav_path)
+        segments, _ = model.transcribe(wav_path, beam_size=5)
+        text = "".join(seg.text for seg in segments)
         with open(os.path.join(out_dir, f"{tid}.txt"), "w", encoding="utf-8") as f:
-            f.write(result["text"].strip())
+            f.write(text.strip())
     print(f"Whisper done -> {out_dir}")
 
 

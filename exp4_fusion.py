@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Exp4：声学 + 文本晚融合。
+"""Exp4：多分支晚融合（默认 MERT + 文本；可扩展 MERT多层 + MuQ + 文本）。
 
-前提：feat_mean_64k 已交付；feat_text 由 extract_text.py 产出。
-融合采用分数平均（声学/文本两分支各训逻辑回归，取概率均值），阈值在 val 上取 EER 点。
-要换 Whisper 转写文本，用另一套 feat_text_whisper 目录再跑一次并给 --tag。
-
-用法：
-  python exp4_fusion.py --data-root D:\\sonics --out D:\\sonics\\results --seeds 5
+--acoustic-dirs：逗号分隔的声学特征目录，多目录时在分数层平均。
+--split main/exp2_forward/exp2_reverse。
+融合权重 w 在 val 上按 AUC 网格搜索，fusion = w*acoustic + (1-w)*text。
 """
 import argparse
+import json
 import os
 
 import numpy as np
@@ -26,9 +24,34 @@ def compute_eer_thr(y, s):
     return float((fpr[i] + fnr[i]) / 2.0), float(thr[i])
 
 
+def brier(y, s):
+    return float(np.mean((np.asarray(s, dtype=float) - np.asarray(y, dtype=float)) ** 2))
+
+
 def load_split(root, name):
     with open(os.path.join(root, "splits", name), encoding="utf-8") as f:
         return [ln.strip() for ln in f if ln.strip()]
+
+
+def load_exp2_split(root, direction, id_to_y):
+    with open(os.path.join(root, "splits", "exp2.json"), encoding="utf-8") as f:
+        exp2 = json.load(f)
+    d = exp2[direction]
+    train_ids = [str(x) for x in d["train"]]
+    test_ids = [str(x) for x in d["test"]]
+    pos = [t for t in train_ids if id_to_y.get(t) == 1]
+    neg = [t for t in train_ids if id_to_y.get(t) == 0]
+    rng = np.random.default_rng(0)
+
+    def split_stratified(lst):
+        lst = list(lst)
+        rng.shuffle(lst)
+        n = max(1, int(round(len(lst) * 0.2)))
+        return lst[n:], lst[:n]
+
+    tr_neg, va_neg = split_stratified(neg)
+    tr_pos, va_pos = split_stratified(pos)
+    return tr_neg + tr_pos, va_neg + va_pos, test_ids
 
 
 def load_vec(root, sub, tid):
@@ -40,21 +63,30 @@ def load_vec(root, sub, tid):
 
 def fit_probe(Xtr, ytr, Xva, Xte, seed):
     sc = StandardScaler().fit(Xtr)
-    clf = LogisticRegression(max_iter=3000, C=1.0, random_state=seed)
+    clf = LogisticRegression(max_iter=3000, alpha=1.0, random_state=seed)
     clf.fit(sc.transform(Xtr), ytr)
     return clf.predict_proba(sc.transform(Xva))[:, 1], \
            clf.predict_proba(sc.transform(Xte))[:, 1]
+
+
+def best_weight(yva, va_a, va_t):
+    best_w, best_auc = 0.5, -1.0
+    for w in np.linspace(0.0, 1.0, 21):
+        s = w * va_a + (1.0 - w) * va_t
+        auc = float(roc_auc_score(yva, s))
+        if auc > best_auc:
+            best_auc, best_w = auc, w
+    return float(best_w)
 
 
 def metrics(yva, va_s, yte, te_s):
     _, thr = compute_eer_thr(yva, va_s)
     te_eer, _ = compute_eer_thr(yte, te_s)
     pred = (te_s >= thr).astype(int)
-    return {
-        "eer": round(te_eer, 4),
-        "f1": round(float(f1_score(yte, pred)), 4),
-        "auc": round(float(roc_auc_score(yte, te_s)), 4),
-    }
+    return {"eer": round(te_eer, 4),
+            "f1": round(float(f1_score(yte, pred, zero_division=0)), 4),
+            "auc": round(float(roc_auc_score(yte, te_s)), 4),
+            "brier": round(brier(yte, te_s), 4)}
 
 
 def main():
@@ -62,14 +94,17 @@ def main():
     ap.add_argument("--data-root", default=r"D:\SONICS")
     ap.add_argument("--out", default=None)
     ap.add_argument("--seeds", type=int, default=5)
-    ap.add_argument("--acoustic-dir", default="feat_mean_64k")
+    ap.add_argument("--acoustic-dirs", default="feat_mean_64k")
     ap.add_argument("--text-dir", default="feat_text")
     ap.add_argument("--tag", default="official")
+    ap.add_argument("--split", default="main",
+                    choices=["main", "exp2_forward", "exp2_reverse"])
     args = ap.parse_args()
 
     root = args.data_root
     out_dir = args.out or os.path.join(root, "results")
     os.makedirs(out_dir, exist_ok=True)
+    acoustic_dirs = [d.strip() for d in args.acoustic_dirs.split(",") if d.strip()]
 
     manifest = pd.read_csv(os.path.join(root, "manifests", "final_6000.csv"))
     manifest["track_id"] = manifest["track_id"].astype(str)
@@ -78,20 +113,28 @@ def main():
     else:
         manifest["y"] = (manifest["label"].astype(str).str.lower() == "fake").astype(int)
 
-    train_ids = load_split(root, "train.txt")
-    val_ids = load_split(root, "val.txt")
-    test_ids = load_split(root, "test.txt")
     id_to_y = dict(zip(manifest["track_id"], manifest["y"]))
 
-    ids = []
-    for tid in set(train_ids + val_ids + test_ids):
-        if load_vec(root, args.acoustic_dir, tid) is not None and \
-           load_vec(root, args.text_dir, tid) is not None:
-            ids.append(tid)
-    if not ids:
-        raise SystemExit("没有同时具备声学与文本特征的样本，先运行 extract_text.py")
+    if args.split == "main":
+        train_ids = load_split(root, "train.txt")
+        val_ids = load_split(root, "val.txt")
+        test_ids = load_split(root, "test.txt")
+    else:
+        direction = "forward" if args.split == "exp2_forward" else "reverse"
+        train_ids, val_ids, test_ids = load_exp2_split(root, direction, id_to_y)
 
-    A = np.stack([load_vec(root, args.acoustic_dir, t) for t in ids])
+    candidate = set(train_ids + val_ids + test_ids)
+    for sub in acoustic_dirs + [args.text_dir]:
+        d = os.path.join(root, sub)
+        if not os.path.isdir(d):
+            raise SystemExit(f"特征目录不存在: {d}")
+        present = {os.path.splitext(f)[0] for f in os.listdir(d) if f.endswith(".npy")}
+        candidate &= present
+    ids = sorted(candidate)
+    if not ids:
+        raise SystemExit("没有同时具备所有特征目录的样本")
+
+    A_mats = [np.stack([load_vec(root, sub, t) for t in ids]) for sub in acoustic_dirs]
     T = np.stack([load_vec(root, args.text_dir, t) for t in ids])
     y = np.array([id_to_y[t] for t in ids])
     idx = {t: i for i, t in enumerate(ids)}
@@ -101,21 +144,29 @@ def main():
 
     rows = []
     for seed in range(args.seeds):
-        va_a, te_a = fit_probe(A[tr], y[tr], A[va], A[te], seed)
+        va_a = np.zeros(len(va), dtype=float)
+        te_a = np.zeros(len(te), dtype=float)
+        for A in A_mats:
+            va_k, te_k = fit_probe(A[tr], y[tr], A[va], A[te], seed)
+            va_a += va_k / len(A_mats)
+            te_a += te_k / len(A_mats)
         va_t, te_t = fit_probe(T[tr], y[tr], T[va], T[te], seed)
-        va_f = (va_a + va_t) / 2.0
-        te_f = (te_a + te_t) / 2.0
+        w = best_weight(y[va], va_a, va_t)
+        va_f = w * va_a + (1.0 - w) * va_t
+        te_f = w * te_a + (1.0 - w) * te_t
         for name, va_s, te_s in [("acoustic", va_a, te_a),
                                   ("text", va_t, te_t),
                                   ("fusion", va_f, te_f)]:
             m = metrics(y[va], va_s, y[te], te_s)
-            m.update({"seed": seed, "variant": name, "tag": args.tag})
+            m.update({"seed": seed, "variant": name, "tag": args.tag,
+                      "split": args.split,
+                      "fusion_w": round(w, 4) if name == "fusion" else None})
             rows.append(m)
 
     df = pd.DataFrame(rows)
-    out_csv = os.path.join(out_dir, f"exp4_{args.tag}.csv")
+    out_csv = os.path.join(out_dir, f"exp4_{args.tag}_{args.split}.csv")
     df.to_csv(out_csv, index=False)
-    print(df.groupby("variant")[["eer", "f1", "auc"]].agg(["mean", "std"]).round(4))
+    print(df.groupby("variant")[["eer", "f1", "auc", "brier"]].agg(["mean", "std"]).round(4))
     print(f"written -> {out_csv}")
 
 
