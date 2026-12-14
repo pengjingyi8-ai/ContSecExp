@@ -33,7 +33,7 @@ def mert_mean(y_24k, model, proc, device):
 def decode_flac(audio_bytes):
     import librosa
     import soundfile as sf
-    y, sr = sf.read(io.BytesIO(audio_bytes), dtype="float32", always_2d=False)
+    y, sr = sf.read(io.BytesIO(audio_bytes), dtype="float32")
     if y.ndim > 1:
         y = y.mean(axis=1)
     y = librosa.resample(y, orig_sr=sr, target_sr=24000)
