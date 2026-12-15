@@ -132,6 +132,7 @@ def main():
     ap.add_argument("--out", default=None)
     ap.add_argument("--seeds", type=int, default=5)
     ap.add_argument("--acoustic-dirs", default="feat_mean_64k")
+    ap.add_argument("--test-acoustic-dirs", default=None)
     ap.add_argument("--text-dir", default="feat_text")
     ap.add_argument("--tag", default="official")
     ap.add_argument("--split", default="main",
@@ -142,6 +143,12 @@ def main():
     out_dir = args.out or os.path.join(root, "results")
     os.makedirs(out_dir, exist_ok=True)
     acoustic_dirs = [d.strip() for d in args.acoustic_dirs.split(",") if d.strip()]
+    if args.test_acoustic_dirs:
+        test_acoustic_dirs = [d.strip() for d in args.test_acoustic_dirs.split(",") if d.strip()]
+    else:
+        test_acoustic_dirs = acoustic_dirs
+    if len(test_acoustic_dirs) != len(acoustic_dirs):
+        raise SystemExit("--test-acoustic-dirs 与 --acoustic-dirs 的目录数量必须一致")
 
     manifest = pd.read_csv(os.path.join(root, "manifests", "final_6000.csv"))
     manifest["track_id"] = manifest["track_id"].astype(str)
@@ -161,7 +168,7 @@ def main():
         train_ids, val_ids, test_ids = load_exp2_split(root, direction, id_to_y)
 
     candidate = set(train_ids + val_ids + test_ids)
-    for sub in acoustic_dirs + [args.text_dir]:
+    for sub in acoustic_dirs + test_acoustic_dirs + [args.text_dir]:
         d = os.path.join(root, sub)
         if not os.path.isdir(d):
             raise SystemExit(f"特征目录不存在: {d}")
@@ -171,7 +178,8 @@ def main():
     if not ids:
         raise SystemExit("没有同时具备所有特征目录的样本")
 
-    A_mats = [np.stack([load_vec(root, sub, t) for t in ids]) for sub in acoustic_dirs]
+    A_train_mats = [np.stack([load_vec(root, sub, t) for t in ids]) for sub in acoustic_dirs]
+    A_test_mats = [np.stack([load_vec(root, sub, t) for t in ids]) for sub in test_acoustic_dirs]
     T = np.stack([load_vec(root, args.text_dir, t) for t in ids])
     y = np.array([id_to_y[t] for t in ids])
     idx = {t: i for i, t in enumerate(ids)}
@@ -185,10 +193,10 @@ def main():
     for seed in range(args.seeds):
         va_a = np.zeros(len(va), dtype=float)
         te_a = np.zeros(len(te), dtype=float)
-        for A in A_mats:
-            va_k, te_k = fit_probe(A[tr], y[tr], A[va], A[te], seed)
-            va_a += va_k / len(A_mats)
-            te_a += te_k / len(A_mats)
+        for Atr, Ate in zip(A_train_mats, A_test_mats):
+            va_k, te_k = fit_probe(Atr[tr], y[tr], Atr[va], Ate[te], seed)
+            va_a += va_k / len(A_train_mats)
+            te_a += te_k / len(A_train_mats)
         va_t, te_t = fit_probe(T[tr], y[tr], T[va], T[te], seed)
         w = best_weight(y[va], va_a, va_t)
         va_f = w * va_a + (1.0 - w) * va_t
