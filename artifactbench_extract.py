@@ -41,6 +41,23 @@ def decode_flac(audio_bytes):
     return np.pad(y, (0, max(0, n - len(y))))[:n]
 
 
+def to_matched64k(y_24k):
+    import soundfile as sf
+    import subprocess
+    import tempfile
+    base = os.path.join(tempfile.mkdtemp(prefix="ab64k_"), "t")
+    wav_in, mp3, wav_out = base + ".wav", base + ".mp3", base + "_out.wav"
+    sf.write(wav_in, y_24k.astype("float32"), 24000)
+    subprocess.run(["ffmpeg", "-y", "-i", wav_in, "-codec:a", "libmp3lame",
+                    "-b:a", "64k", mp3], check=True, capture_output=True)
+    subprocess.run(["ffmpeg", "-y", "-i", mp3, "-ar", "24000", "-ac", "1",
+                    wav_out], check=True, capture_output=True)
+    y, _ = sf.read(wav_out, dtype="float32")
+    if y.ndim > 1:
+        y = y.mean(axis=1)
+    return y
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-root", default=r"D:\SONICS")
@@ -49,10 +66,11 @@ def main():
     ap.add_argument("--shards", default="0")
     ap.add_argument("--mert-model", default="m-a-p/MERT-v1-330M")
     ap.add_argument("--repo", default="intrect/artifactbench")
+    ap.add_argument("--match-64k", action="store_true")
     args = ap.parse_args()
 
     root = args.data_root
-    out_root = args.out or os.path.join(root, "feat_ab")
+    out_root = args.out or os.path.join(root, "feat_ab_64k" if args.match_64k else "feat_ab")
     os.makedirs(out_root, exist_ok=True)
 
     if args.shards == "all":
@@ -86,6 +104,8 @@ def main():
                 continue
             try:
                 y = decode_flac(row["audio_bytes"])
+                if args.match_64k:
+                    y = to_matched64k(y)
                 feat = mert_mean(y, mert, proc, args.device)
                 np.save(out_p, feat)
             except Exception as e:  # noqa: BLE001
