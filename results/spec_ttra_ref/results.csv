@@ -1,0 +1,7 @@
+experiment,seed,split,condition,eer,f1,auc
+spec_ttra_literature_ref,NA,SONICS_test,spectttra_alpha_5s__paper_v4,NA,0.80,NA
+spec_ttra_literature_ref,NA,SONICS_test,spectttra_beta_5s__paper_v4,NA,0.78,NA
+spec_ttra_literature_ref,NA,SONICS_test,spectttra_gamma_5s__paper_v4,NA,0.76,NA
+spec_ttra_literature_ref,NA,SONICS_test,spectttra_alpha_120s__paper_v4,NA,0.97,NA
+spec_ttra_literature_ref,NA,SONICS_test,spectttra_beta_120s__paper_v4,NA,0.92,NA
+spec_ttra_literature_ref,NA,SONICS_test,spectttra_gamma_120s__paper_v4,NA,0.88,NA

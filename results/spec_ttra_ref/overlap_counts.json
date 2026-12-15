@@ -1,0 +1,34 @@
+{
+  "source": "manifests/final_6000.csv joined to meta/{real,fake}_songs.csv on track_id",
+  "our_test_total": 1189,
+  "our_test_by_original_split": {
+    "train": 795,
+    "valid": 52,
+    "test": 342
+  },
+  "seen_in_original_train_or_valid": 847,
+  "seen_fraction": 0.712363,
+  "original_test_subset_total": 342,
+  "original_test_subset_by_source": {
+    "real": 154,
+    "suno": 135,
+    "udio": 53
+  },
+  "our_test_by_source_and_original_split": {
+    "real": {
+      "train": 226,
+      "valid": 20,
+      "test": 154
+    },
+    "suno": {
+      "train": 247,
+      "valid": 21,
+      "test": 135
+    },
+    "udio": {
+      "train": 322,
+      "valid": 11,
+      "test": 53
+    }
+  }
+}
