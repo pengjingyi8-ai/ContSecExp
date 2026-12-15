@@ -8,6 +8,9 @@
 
 用法：
   python asr_text_extract.py --data-root /cloud/sonics --limit-per-class 50 --device cuda --distortion mp3_8
+  # 公平 ASR（GPU 上绕开 ctranslate2/CUDA 冲突，用 transformers 自带 Whisper）：
+  python asr_text_extract.py --data-root /cloud/sonics --limit-per-class 50 \
+    --mode asr --distortion mp3_32 --whisper-model large-v3 --backend hf --device cuda
 """
 import argparse
 import hashlib
@@ -30,16 +33,10 @@ def load_audio(path, sr=24000):
 def distort(src, dist):
     if dist == "clean":
         return load_audio(src)
+    if dist == "mp3_32":
+        return distort_mp3(src, "32k")
     if dist == "mp3_8":
-        base = os.path.splitext(os.path.basename(src))[0]
-        tmp = tempfile.mkdtemp(prefix="asr_")
-        mp3 = os.path.join(tmp, f"{base}.mp3")
-        wav = os.path.join(tmp, f"{base}.wav")
-        subprocess.run(["ffmpeg", "-y", "-i", src, "-codec:a", "libmp3lame",
-                        "-b:a", "8k", mp3], check=True, capture_output=True)
-        subprocess.run(["ffmpeg", "-y", "-i", mp3, "-ar", "24000", "-ac", "1",
-                        wav], check=True, capture_output=True)
-        return load_audio(wav)
+        return distort_mp3(src, "8k")
     if dist == "noise0db":
         y = load_audio(src)
         rms = float(np.sqrt(np.mean(y ** 2))) + 1e-9
@@ -49,11 +46,35 @@ def distort(src, dist):
     raise ValueError(dist)
 
 
+def distort_mp3(src, bitrate):
+    base = os.path.splitext(os.path.basename(src))[0]
+    tmp = tempfile.mkdtemp(prefix="asr_")
+    mp3 = os.path.join(tmp, f"{base}_{bitrate}.mp3")
+    wav = os.path.join(tmp, f"{base}_{bitrate}.wav")
+    subprocess.run(["ffmpeg", "-y", "-i", src, "-codec:a", "libmp3lame",
+                    "-b:a", bitrate, mp3], check=True, capture_output=True)
+    subprocess.run(["ffmpeg", "-y", "-i", mp3, "-ar", "24000", "-ac", "1",
+                    wav], check=True, capture_output=True)
+    return load_audio(wav)
+
+
 def transcribe(y_24k, whisper_model):
     import librosa
     y16 = librosa.resample(y_24k, orig_sr=24000, target_sr=16000).astype("float32")
     segments, _ = whisper_model.transcribe(y16, beam_size=5)
     return "".join(seg.text for seg in segments).strip()
+
+
+def transcribe_hf(y_24k, processor, model, device, language):
+    import librosa
+    y16 = librosa.resample(y_24k, orig_sr=24000, target_sr=16000).astype("float32")
+    inputs = processor(y16, sampling_rate=16000, return_tensors="pt")
+    forced = processor.get_decoder_prompt_ids(language=language, task="transcribe")
+    feats = inputs.input_features.to(device=device, dtype=model.dtype)
+    with torch.no_grad():
+        pred_ids = model.generate(feats,
+                                  forced_decoder_ids=forced, max_new_tokens=256)
+    return processor.batch_decode(pred_ids, skip_special_tokens=True)[0].strip()
 
 
 def main():
@@ -66,6 +87,8 @@ def main():
     ap.add_argument("--whisper-model", default="large-v3")
     ap.add_argument("--whisper-device", default="cuda")
     ap.add_argument("--compute-type", default="auto")
+    ap.add_argument("--backend", default="faster", choices=["faster", "hf"])
+    ap.add_argument("--language", default="en")
     ap.add_argument("--bge-model", default="BAAI/bge-m3")
     ap.add_argument("--mode", default="asr", choices=["asr", "official"])
     args = ap.parse_args()
@@ -80,11 +103,23 @@ def main():
     whisper = None
     lyrics_map = {}
     if args.mode == "asr":
-        from faster_whisper import WhisperModel
-        compute = args.compute_type
-        if compute == "auto":
-            compute = "float16" if args.whisper_device != "cpu" else "int8"
-        whisper = WhisperModel(args.whisper_model, device=args.whisper_device, compute_type=compute)
+        if args.backend == "hf":
+            from transformers import WhisperForConditionalGeneration, WhisperProcessor
+            whisper_name = args.whisper_model
+            if "/" not in whisper_name:
+                whisper_name = "openai/whisper-" + whisper_name
+            whisper_dtype = torch.float16 if args.whisper_device != "cpu" else torch.float32
+            whisper = (
+                WhisperProcessor.from_pretrained(whisper_name),
+                WhisperForConditionalGeneration.from_pretrained(
+                    whisper_name, torch_dtype=whisper_dtype).to(args.whisper_device).eval(),
+            )
+        else:
+            from faster_whisper import WhisperModel
+            compute = args.compute_type
+            if compute == "auto":
+                compute = "float16" if args.whisper_device != "cpu" else "int8"
+            whisper = WhisperModel(args.whisper_model, device=args.whisper_device, compute_type=compute)
     else:
         lyrics = pd.read_csv(os.path.join(root, "manifests", "lyrics_clean.csv"))
         lyrics_map = {
@@ -124,7 +159,10 @@ def main():
                 if not os.path.exists(src_wav):
                     continue
                 y = distort(src_wav, args.distortion)
-                text = transcribe(y, whisper)
+                if args.backend == "hf":
+                    text = transcribe_hf(y, whisper[0], whisper[1], args.whisper_device, args.language)
+                else:
+                    text = transcribe(y, whisper)
             if not text:
                 print(f"[empty asr] {tid}")
                 continue
