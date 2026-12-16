@@ -1,0 +1,46 @@
+# 实验三：鲁棒性评测（固定检测器 × 失真矩阵）
+version: v1.0
+
+data:
+  root: D:/sonics                 # 用 --data-root 或 SONICS_ROOT 覆盖
+  manifest: manifests/final_6000.csv
+  feat_dir: feat_mean_64k         # clean 条件（官方缓存）
+  feat_dist_dir: feat_dist        # 失真特征目录：feat_dist/<条件>/<track_id>.npy
+  splits: splits
+  expected_rows: 6000
+
+features:
+  dim: 1024
+
+classifier:
+  C: 1.0
+  max_iter: 1000
+  class_weight: balanced
+  solver: lbfgs
+  random_state: 42
+
+# 评测条件顺序：clean 在前（Δ 的参照），clean_pipeline 为同管线解码对照
+# spec 四失真：mp3_128 / mp3_64 / resample8k / speed_±10%（含变速改音高两种）
+# 补充（交接有效失真与扫描）：mp3_32 / mp3_8 / noise0db
+conditions:
+  - {name: clean}
+  - {name: clean_pipeline, dir: clean}
+  - {name: mp3_128}
+  - {name: mp3_64}
+  - {name: mp3_32}
+  - {name: mp3_8}
+  - {name: resample8k}
+  - {name: speed_up}
+  - {name: speed_down}
+  - {name: speed_pitch_up}
+  - {name: speed_pitch_down}
+  - {name: noise0db}
+
+eval:
+  bootstrap:
+    n_resamples: 1000
+    seed: 42
+    ci: 0.95
+
+paths:
+  results: results/exp3

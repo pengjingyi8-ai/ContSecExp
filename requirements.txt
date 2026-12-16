@@ -1,6 +1,13 @@
+# 实验三运行环境（本次实际版本见 README §3）
 numpy
 pandas
 scikit-learn
 scipy
 joblib
 PyYAML
+torch
+transformers
+huggingface_hub
+librosa
+soundfile
+nnAudio
